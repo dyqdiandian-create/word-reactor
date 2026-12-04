@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<!--
+  index.html — Word Reactor entry page.
+
+  Role: static shell of the game. Loads css/style.css and the five
+  JavaScript modules in dependency order (dictionary, scoring, audio,
+  board, ui, main). No build step, no network requests: open this file
+  in a desktop browser and play. The start overlay below doubles as the
+  in-game rulebook: pitch, how to play, controls and scoring summary.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Word Reactor — a falling-letter word game</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="logo">⚛ WORD <span>REACTOR</span></div>
+    <div class="top-actions">
+      <button id="btnSound" class="btn small" title="Toggle sound (synthesized, no files)">🔊</button>
+      <button id="btnPause" class="btn small" title="Pause / resume (P)">⏸ Pause</button>
+      <button id="btnRestart" class="btn small" title="Start a new run">↻ Restart</button>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <main class="stage">
+      <section class="field-card" id="fieldCard">
+        <div id="field">
+          <div id="fallLayer"></div>
+          <div id="banner"></div>
+        </div>
+
+        <div id="chamber">
+          <div class="chamber-label">REACTOR CHAMBER — build a word, then fire it</div>
+          <div id="chamberWord"></div>
+          <div class="chamber-row">
+            <div id="chamberMeta" class="chamber-meta"></div>
+            <div class="chamber-btns">
+              <button id="btnClear" class="btn small">Clear</button>
+              <button id="btnSubmit" class="btn small primary">FIRE ⏎</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="trayWrap">
+          <div class="tray-label">
+            <span>TRAY — if a letter lands on a full tray, the reactor blows</span>
+            <span id="trayCount">0 / 10</span>
+          </div>
+          <div class="tray-box">
+            <div class="slots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div id="trayTiles"></div>
+          </div>
+        </div>
+
+        <div id="fxLayer"></div>
+      </section>
+
+      <aside class="panel">
+        <div class="card score-card">
+          <div class="card-label">SCORE</div>
+          <div id="hudScore" class="score-big">0</div>
+          <div class="best-line">BEST <span id="hudBest">0</span></div>
+        </div>
+
+        <div class="card" id="comboCard">
+          <div class="card-label">COMBO CHAIN</div>
+          <div id="hudComboMult" class="combo-big">x1.00</div>
+          <div class="meter"><div id="comboFill"></div></div>
+          <div class="card-note">Fire another word within 6s to raise the chain. Max x3.00.</div>
+        </div>
+
+        <div class="card status-card">
+          <div class="stat"><div class="card-label">LEVEL</div><div id="hudLevel" class="stat-val">1</div></div>
+          <div class="stat"><div class="card-label">TIME</div><div id="hudTime" class="stat-val">0:00</div></div>
+          <div class="stat"><div class="card-label">WORDS</div><div id="hudWords" class="stat-val">0</div></div>
+        </div>
+
+        <div class="card log-card">
+          <div class="card-label">REACTION LOG</div>
+          <ul id="logList"></ul>
+        </div>
+
+        <div class="card scoring-card">
+          <div class="card-label">HOW SCORING WORKS</div>
+          <ul class="mini-rules">
+            <li>Letters carry Scrabble points (Q, Z = 10).</li>
+            <li><b>+15</b> bonus for every J, X, Q or Z in the word.</li>
+            <li>Length multiplier: x1 at 3 letters, <b>+0.5</b> per extra letter.</li>
+            <li>Combo multiplier: <b>+0.25</b> per chained word, up to x3.00.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <div class="overlay show" id="startOverlay">
+      <div class="sheet">
+        <h1 class="game-title">WORD <span>REACTOR</span></h1>
+        <p class="tagline">Catch falling letters. Forge words. Don't let the tray overflow.</p>
+
+        <div class="rules-grid">
+          <div class="rules-col">
+            <h2>HOW TO PLAY</h2>
+            <ol>
+              <li>Letters rain into your <b>tray</b> (10 slots). If one lands on a full tray — <b>game over</b>.</li>
+              <li>Click tray letters (or type them) to load words of <b>3+ letters</b> into the chamber.</li>
+              <li>Press <b>Enter</b> to fire: a real word scores and frees its letters. Junk just buzzes — edit and retry.</li>
+              <li>Every 300 points the fall speeds up. At 1:00 the <b>SURGE</b> hits: letters pour in faster.</li>
+            </ol>
+          </div>
+          <div class="rules-col">
+            <h2>CONTROLS</h2>
+            <ul>
+              <li><kbd>Click</kbd> a tray letter to load / unload it</li>
+              <li><kbd>A</kbd>–<kbd>Z</kbd> type letters straight from the tray</li>
+              <li><kbd>Enter</kbd> fire the word &nbsp;·&nbsp; <kbd>⌫</kbd> undo last letter</li>
+              <li><kbd>Esc</kbd> clear chamber &nbsp;·&nbsp; <kbd>P</kbd> pause</li>
+            </ul>
+            <h2>SCORING</h2>
+            <ul>
+              <li>Letter points (Scrabble values) + <b>15</b> per J / X / Q / Z</li>
+              <li>x length: 3 letters x1, then <b>+0.5</b> per extra letter</li>
+              <li>x combo: chain words within 6s, <b>+0.25</b> each, max x3.00</li>
+            </ul>
+          </div>
+        </div>
+
+        <button id="btnStart" class="btn primary big">▶ START REACTION</button>
+        <p class="footnote">Built-in dictionary of 6,386 words · Runs fully offline · Best score is kept in your browser</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay">
+      <div class="sheet small-sheet">
+        <h1 class="game-title small-title">PAUSED</h1>
+        <p class="tagline">The reactor is holding its breath.</p>
+        <button id="btnResume" class="btn primary big">▶ RESUME</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overOverlay">
+      <div class="sheet">
+        <h1 class="game-title over-title">REACTOR <span>OVERLOAD</span></h1>
+        <p class="tagline">The tray overflowed. Here is what you forged before it blew:</p>
+        <div class="ov-grid">
+          <div class="ov-stat"><div class="card-label">FINAL SCORE</div><div id="ovScore" class="ov-val">0</div></div>
+          <div class="ov-stat"><div class="card-label">BEST</div><div id="ovBest" class="ov-val">0</div></div>
+          <div class="ov-stat"><div class="card-label">WORDS FORGED</div><div id="ovWords" class="ov-val">0</div></div>
+          <div class="ov-stat"><div class="card-label">LONGEST WORD</div><div id="ovLongest" class="ov-val">—</div></div>
+          <div class="ov-stat"><div class="card-label">MAX COMBO</div><div id="ovCombo" class="ov-val">x1.00</div></div>
+          <div class="ov-stat"><div class="card-label">SURVIVED</div><div id="ovTime" class="ov-val">0:00</div></div>
+        </div>
+        <div id="ovWordChips" class="chips"></div>
+        <button id="btnAgain" class="btn primary big">↻ RUN IT AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">Word Reactor — a falling-letter word game. No accounts, no tracking, no network: the whole game is this page.</footer>
+</div>
+
+<script src="js/dictionary.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/board.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
