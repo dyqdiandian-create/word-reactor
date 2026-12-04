@@ -58,17 +58,18 @@ node main.ts            # Node >= 22, standard library only
 ```
 
 `main.ts` copies `game/` and `screenshots/` into `/output` (override
-with the `OUTPUT_DIR` environment variable) and calls `buildDossier`
-from `vendor/makefun-game.ts`, which writes `/output/dossier.json` —
-an inventory of every packaged file with its size, SHA-256 digest and
-leading declaration. It runs offline in well under 10 seconds.
+with the `MAKEFUN_OUTPUT_DIR` environment variable) and writes
+`/output/dossier.json` with `buildDossier` from
+`vendor/makefun-game.ts` — the dossier (makefun/dossier/v1) the judge
+reads: the screenshots plus a capped text of the game's source. It runs
+offline in well under 10 seconds.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
 | `main.ts` | Entry packager: copies the game + screenshots to the output dir, writes the dossier. |
-| `vendor/makefun-game.ts` | `buildDossier` implementation (see the note below). |
+| `vendor/makefun-game.ts` | make.fun's official dossier library, copied unchanged from the bounty kit (see the note below). |
 | `game/index.html` | The game page; its start screen is the in-game rulebook. |
 | `game/css/style.css` | All styling and animation. |
 | `game/js/dictionary.js` | The 6,386-word vocabulary and validator. |
@@ -104,11 +105,13 @@ text; no dictionary text was copied.
 
 ## A note on `vendor/makefun-game.ts`
 
-`buildDossier` is implemented locally in this repository (clean-room,
-standard library only) because the official make.fun starter file was
-not publicly retrievable when this entry was built. `main.ts` depends
-only on its exported signature, so the official file can be dropped in
-as a replacement without other changes.
+This is make.fun's official dossier library, copied **unchanged** from
+the starter in this bounty's official kit
+(`starter/vendor/makefun-game.ts`, sha256
+`dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129`),
+as the kit's RULES.txt instructs. An earlier draft of this entry carried
+a local clean-room stand-in; it has been replaced by the official file,
+and `main.ts` follows the kit starter's hand-in program.
 
 ## License
 
